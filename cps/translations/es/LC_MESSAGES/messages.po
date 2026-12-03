@@ -21,6 +21,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+msgid "Administrators only"
+msgstr "Solo administradores"
+
+msgid "Hide this book from other users, including guests."
+msgstr "Oculta este libro a los demás usuarios, incluidos los visitantes."
+
+msgid "Save visibility"
+msgstr "Guardar visibilidad"
+
+msgid "Book visibility updated"
+msgstr "Visibilidad del libro actualizada"
+
+msgid "Could not update book visibility"
+msgstr "No se pudo actualizar la visibilidad del libro"
+
 #: cps/about.py:85
 msgid "Statistics"
 msgstr "Estadísticas"
@@ -4411,4 +4426,3 @@ msgstr "Sincronizar estanterías seleccionadas con Kobo"
 #: cps/themes/standard/templates/user_table.html:157
 msgid "Show Read/Unread Section"
 msgstr "Mostrar sección de leidos/no leidos"
-

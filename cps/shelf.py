@@ -71,7 +71,7 @@ def add_to_shelf(shelf_id, book_id):
     else:
         maxOrder = maxOrder[0]
 
-    if not calibre_db.session.query(db.Books).filter(db.Books.id == book_id).one_or_none():
+    if not calibre_db.get_book(book_id):
         log.error("Invalid Book Id: %s. Could not be added to shelf %s", book_id, shelf.name)
         if not xhr:
             flash(_("%(book_id)s is a invalid Book Id. Could not be added to Shelf", book_id=book_id),
@@ -316,6 +316,8 @@ def order_shelf(shelf_id):
                 ub.BookShelf.order.asc()).all()
             counter = 0
             for book in books_in_shelf:
+                if str(book.book_id) not in to_save:
+                    continue
                 setattr(book, 'order', to_save[str(book.book_id)])
                 counter += 1
                 # if order different from before -> shelf.last_modified = datetime.now(timezone.utc)
@@ -331,6 +333,7 @@ def order_shelf(shelf_id):
             result = calibre_db.session.query(db.Books) \
                 .join(ub.BookShelf, ub.BookShelf.book_id == db.Books.id, isouter=True) \
                 .add_columns(calibre_db.common_filters().label("visible")) \
+                .filter(calibre_db.hidden_book_filter()) \
                 .filter(ub.BookShelf.shelf == shelf_id).order_by(ub.BookShelf.order.asc()).all()
         return render_title_template('shelf_order.html', entries=result,
                                      title=_("Change order of Shelf: '%(name)s'", name=shelf.name),

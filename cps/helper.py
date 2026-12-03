@@ -793,6 +793,7 @@ def get_series_thumbnail_on_failure(series_id, resolution):
         .join(db.Series)
         .filter(db.Series.id == series_id)
         .filter(db.Books.has_cover == 1)
+        .filter(calibre_db.hidden_book_filter())
         .first())
     return get_book_cover_internal(book, resolution=resolution)
 
@@ -802,6 +803,12 @@ def get_series_cover_thumbnail(series_id, resolution=None):
 
 
 def get_series_cover_internal(series_id, resolution=None):
+    # Series thumbnails are shared and may contain a restricted book's cover.
+    if (not current_user.role_admin() and
+            calibre_db.session.query(db.Books.id)
+            .filter(db.Books.series.any(db.Series.id == series_id))
+            .filter(~calibre_db.hidden_book_filter()).first()):
+        return get_series_thumbnail_on_failure(series_id, resolution)
     # Send the series thumbnail if it exists in cache
     if resolution:
         thumbnail = get_series_thumbnail(series_id, resolution)

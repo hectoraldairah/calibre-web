@@ -1,0 +1,11 @@
+{% if current_user.role_admin() %}
+<form action="{{ url_for('web.set_book_visibility', book_id=entry.id) }}" method="POST" class="custom_columns">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="block-label" for="admin_only">
+        <input id="admin_only" name="admin_only" type="checkbox" {% if entry.admin_only %}checked{% endif %}>
+        <span>{{ _('Administrators only') }}</span>
+    </label>
+    <p class="help-block">{{ _('Hide this book from other users, including guests.') }}</p>
+    <button type="submit" class="btn btn-default btn-sm">{{ _('Save visibility') }}</button>
+</form>
+{% endif %}

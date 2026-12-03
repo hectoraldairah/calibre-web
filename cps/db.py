@@ -45,7 +45,7 @@ from sqlalchemy.ext.associationproxy import association_proxy
 from .cw_login import current_user
 from flask_babel import gettext as _
 from flask_babel import get_locale
-from flask import flash, g, Flask
+from flask import flash, g, Flask, has_request_context
 
 from . import logger, ub, isoLanguages
 from .pagination import Pagination
@@ -726,7 +726,17 @@ class CalibreDB:
 
 
     def get_book(self, book_id):
-        return self.session.query(Books).filter(Books.id == book_id).first()
+        query = self.session.query(Books).filter(Books.id == book_id)
+        # Background tasks have no logged-in user; enforce visibility on requests.
+        if has_request_context():
+            query = query.filter(self.hidden_book_filter())
+        return query.first()
+
+    @staticmethod
+    def hidden_book_filter():
+        if current_user.role_admin():
+            return true()
+        return ~Books.id.in_(ub.session.query(ub.HiddenBook.book_id))
 
     def get_filtered_book(self, book_id, allow_show_archived=False):
         return self.session.query(Books).filter(Books.id == book_id). \
@@ -814,7 +824,7 @@ class CalibreDB:
             pos_content_cc_filter = true()
             neg_content_cc_filter = false()
         return and_(lang_filter, pos_content_tags_filter, ~neg_content_tags_filter,
-                    pos_content_cc_filter, ~neg_content_cc_filter, archived_filter)
+                    pos_content_cc_filter, ~neg_content_cc_filter, archived_filter, self.hidden_book_filter())
 
     def generate_linked_query(self, config_read_column, database):
         if not config_read_column:

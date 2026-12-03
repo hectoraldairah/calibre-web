@@ -432,6 +432,13 @@ class Bookmark(Base):
     bookmark_key = Column(String)
 
 
+# Global visibility restriction, independent of per-user archiving.
+class HiddenBook(Base):
+    __tablename__ = 'hidden_book'
+
+    book_id = Column(Integer, primary_key=True)
+
+
 # Baseclass representing books that are archived on the user's Kobo device.
 class ArchivedBook(Base):
     __tablename__ = 'archived_book'

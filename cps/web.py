@@ -206,6 +206,30 @@ def update_view():
     return "1", 200
 
 
+@web.route("/book/<int:book_id>/visibility", methods=["POST"])
+@user_login_required
+def set_book_visibility(book_id):
+    if not current_user.role_admin():
+        abort(403)
+    if not calibre_db.get_book(book_id):
+        abort(404)
+    hidden = ub.session.query(ub.HiddenBook).filter(ub.HiddenBook.book_id == book_id).first()
+    if request.form.get("admin_only") == "on":
+        if hidden is None:
+            ub.session.add(ub.HiddenBook(book_id=book_id))
+    elif hidden is not None:
+        ub.session.delete(hidden)
+    try:
+        ub.session.commit()
+    except (IntegrityError, InvalidRequestError, OperationalError) as ex:
+        ub.session.rollback()
+        log.error_or_exception(ex)
+        flash(_("Could not update book visibility"), category="error")
+    else:
+        flash(_("Book visibility updated"), category="success")
+    return redirect(url_for("web.show_book", book_id=book_id))
+
+
 '''
 @web.route("/ajax/getcomic/<int:book_id>/<book_format>/<int:page>")
 @user_login_required
@@ -1635,6 +1659,8 @@ def show_book(book_id):
         entry = entries[0]
         entry.read_status = read_book == ub.ReadBook.STATUS_FINISHED
         entry.is_archived = archived_book
+        entry.admin_only = (ub.session.query(ub.HiddenBook)
+                            .filter(ub.HiddenBook.book_id == book_id).first() is not None)
         for lang_index in range(0, len(entry.languages)):
             entry.languages[lang_index].language_name = isoLanguages.get_language_name(get_locale(), entry.languages[
                 lang_index].lang_code)

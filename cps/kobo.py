@@ -284,7 +284,7 @@ def HandleSyncRequest():
         .order_by(ub.KoboReadingState.last_modified)
     cont_sync |= bool(changed_reading_states.count() > SYNC_ITEM_LIMIT)
     for kobo_reading_state in changed_reading_states.limit(SYNC_ITEM_LIMIT).all():
-        book = calibre_db.session.query(db.Books).filter(db.Books.id == kobo_reading_state.book_id).one_or_none()
+        book = calibre_db.get_book(kobo_reading_state.book_id)
         if book:
             sync_results.append({
                 "ChangedReadingState": {
